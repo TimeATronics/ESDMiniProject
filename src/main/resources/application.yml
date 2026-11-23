@@ -1,0 +1,32 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: cse513b-project
+  datasource:
+    url: "${DB_URL:jdbc:mariadb://localhost:3306/cse513b_project}"
+    username: "${DB_USERNAME:root}"
+    password: "${DB_PASSWORD:root}"
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+app:
+  google:
+    client-id: "${GOOGLE_CLIENT_ID:}"
+  bootstrap:
+    admin-email: "${ADMIN_EMAIL:}"
+  jwt:
+    secret: "${JWT_SECRET:cse513b-project-local-development-secret-key-change-me-32bytes}"
+    issuer: cse513b-project
+    ttl-seconds: 3600
+
+logging:
+  level:
+    com.iiitb.cse513b.project: INFO

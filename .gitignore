@@ -1,0 +1,33 @@
+# Java and Maven
+target/
+*.class
+*.war
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.local
+*.local
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+
+# Node and the built React bundle
+node_modules/
+dist/
+src/main/resources/static/
+
+# Local reference material
+problem_statement_docs/
