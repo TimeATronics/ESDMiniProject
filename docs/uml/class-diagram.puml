@@ -1,0 +1,62 @@
+@startuml
+!pragma layout smetana
+title Academic ERP - Use Case 6.1 - Student Fee Payment - Class diagram
+skinparam classAttributeIconSize 0
+hide empty members
+
+class User {
+  - userId : Long
+  - email : String
+  - firstName : String
+  - lastName : String
+  - role : Role
+  + addStudentProfile(rollNumber)
+  + addAdminProfile()
+}
+
+class Student {
+  - studentId : Long
+  - rollNumber : String
+}
+
+class Admin {
+  - adminId : Long
+  - employeeCode : String
+}
+
+class Bill {
+  - billId : Long
+  - description : String
+  - amount : BigDecimal
+  - billDate : LocalDate
+  - deadline : LocalDate
+}
+
+class BillAssignment {
+  - assignmentId : Long
+}
+
+class StudentPayment {
+  - paymentId : Long
+  - amount : BigDecimal
+  - paymentDate : LocalDateTime
+  - description : String
+  - edited : boolean
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+User "1" -- "0..1" Student : profile
+User "1" -- "0..1" Admin : profile
+User ..> Role : has
+Admin "1" -- "0..*" Bill : raises
+Bill "1" -- "0..*" BillAssignment : applies to
+Student "1" -- "0..*" BillAssignment : received
+Student "1" -- "0..*" StudentPayment : pays
+Bill "1" -- "0..*" StudentPayment : settled by
+
+
+@enduml

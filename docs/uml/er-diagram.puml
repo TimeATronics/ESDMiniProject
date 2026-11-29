@@ -1,0 +1,68 @@
+@startuml
+!pragma layout smetana
+title Academic ERP - Use Case 6.1 - Student Fee Payment - Entity relationship diagram
+
+hide circle
+skinparam linetype ortho
+
+entity "users" as users {
+  * user_id : BIGINT <<PK>>
+  --
+  email : VARCHAR(120) <<UQ>>
+  first_name : VARCHAR(60)
+  last_name : VARCHAR(60)
+  role : VARCHAR(10)
+  created_at : TIMESTAMP
+}
+
+entity "students" as students {
+  * student_id : BIGINT <<PK, FK>>
+  --
+  roll_number : VARCHAR(20) <<UQ>>
+}
+
+entity "admins" as admins {
+  * admin_id : BIGINT <<PK, FK>>
+  --
+  employee_code : VARCHAR(20) <<UQ>>
+}
+
+entity "bills" as bills {
+  * bill_id : BIGINT <<PK>>
+  --
+  description : VARCHAR(255)
+  amount : DECIMAL(12,2)
+  bill_date : DATE
+  deadline : DATE
+  created_by : BIGINT <<FK>>
+  created_at : TIMESTAMP
+}
+
+entity "bill_assignments" as assignments {
+  * assignment_id : BIGINT <<PK>>
+  --
+  student_id : BIGINT <<FK>>
+  bill_id : BIGINT <<FK>>
+  assigned_at : TIMESTAMP
+}
+
+entity "student_payments" as payments {
+  * payment_id : BIGINT <<PK>>
+  --
+  student_id : BIGINT <<FK>>
+  bill_id : BIGINT <<FK>>
+  amount : DECIMAL(12,2)
+  payment_date : TIMESTAMP
+  description : VARCHAR(255)
+  edited : BOOLEAN
+}
+
+users ||--o| students : "profile"
+users ||--o| admins : "profile"
+admins ||--o{ bills : "raises"
+bills ||--o{ assignments : "applies to"
+students ||--o{ assignments : "receives"
+students ||--o{ payments : "pays"
+bills ||--o{ payments : "settled by"
+
+@enduml

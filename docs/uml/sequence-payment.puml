@@ -1,0 +1,31 @@
+@startuml
+title Academic ERP - Use Case 6.1 - Student Fee Payment - Login and payment
+
+actor Student
+participant "React client" as ui
+participant "AuthController" as auth
+participant "GoogleTokenVerifier" as google
+participant "JwtService" as jwt
+participant "StudentFeeController" as fee
+participant "StudentFeeService" as svc
+database "MariaDB" as db
+
+Student -> ui : click "Sign in with Google"
+ui -> google : ID token (Google Identity Services)
+ui -> auth : POST /api/auth/google
+auth -> google : verify signature, issuer, audience
+google --> auth : email, name
+auth -> db : find user by email
+auth -> jwt : issue token with role and studentId
+auth --> ui : access token, role
+ui -> fee : GET /api/student/bills (Bearer token)
+fee -> svc : listDues(studentId)
+svc -> db : assignments with bill, paid total per bill
+fee --> ui : page of due bills
+ui -> fee : POST /api/student/payments
+fee -> svc : pay(studentId, request)
+svc -> db : sum paid for bill
+svc -> svc : check against outstanding
+svc -> db : insert payment
+fee --> ui : saved payment
+@enduml
