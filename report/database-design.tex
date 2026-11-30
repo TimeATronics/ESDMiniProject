@@ -1,0 +1,252 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.7in]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\graphicspath{{../docs/uml/}}
+
+\setlength{\parskip}{0pt}
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+
+\lstdefinestyle{sql}{
+  language=SQL, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color[rgb]{0,0,0.6}\bfseries, commentstyle=\color[rgb]{0.45,0.45,0.45}\itshape,
+  backgroundcolor=\color[rgb]{0.97,0.97,0.97}, breaklines=true, columns=fullflexible,
+  keepspaces=true, frame=single, rulecolor=\color{gray!40},
+  framexleftmargin=4pt, xleftmargin=8pt, aboveskip=6pt, belowskip=6pt
+}
+
+\title{Enterprise Software Development Mini Project\\[6pt]
+Database Design: Student Fee Payment (6.1)\\[6pt]
+\large Aradhya Chakrabarti, MT2026012}
+\author{}
+\date{}
+
+\begin{document}
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+\maketitle
+
+\section{Conceptual design}
+\label{sec:conceptual}
+
+The fee-payment use case needs an identity for every person who signs in, a way to raise a bill and apply it to students, and a record of each instalment a student pays. The conceptual design therefore has three parts: a \texttt{User} with a role, two profile classes for the role, and the billing classes.
+
+A \texttt{User} stores the login identity, which consists of the email, first name, last name and role. The role takes the value \texttt{ADMIN} or \texttt{STUDENT}. A user with the student role has one \texttt{Student} profile that adds the roll number, and a user with the admin role has one \texttt{Admin} profile that adds an employee code.
+
+An \texttt{Admin} can create many \texttt{Bill} rows, and each bill stores the admin who created it. A bill applies to many students, and a student receives many bills. The \texttt{BillAssignment} class resolves this many-to-many relation, and one row links one student to one bill. A \texttt{Student} can make many \texttt{StudentPayment} rows, and each payment refers to the bill it settles. Figure~\ref{fig:class} shows the classes and the direction of each relationship.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth,height=0.62\textheight,keepaspectratio]{class-diagram.png}
+  \caption{Conceptual class diagram for the fee-payment use case.}
+  \label{fig:class}
+\end{figure}
+
+\section{Logical design}
+\label{sec:logical}
+
+The logical design maps each class to one table. The profile classes use a shared primary key instead of a separate foreign key column, so a profile row and its login row always hold the same id. The role is stored once, in the \texttt{users} table, and the two profile tables are distinguished by which one holds the row.
+
+\begin{longtable}{@{}p{0.33\textwidth}p{0.31\textwidth}p{0.30\textwidth}@{}}
+\caption{Object-relational mapping of the classes.}\label{tab:mapping}\\
+\toprule
+Class and role & Relation & Key columns \\
+\midrule
+\endfirsthead
+\toprule
+Class and role & Relation & Key columns \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{User} (1) & \texttt{users} & \texttt{user\_id} is the primary key, \texttt{email} is unique. \\
+\texttt{Student} (0..1 per user) & \texttt{students} & \texttt{student\_id} is the primary key and a foreign key to \texttt{users.user\_id}; \texttt{roll\_number} is unique. \\
+\texttt{Admin} (0..1 per user) & \texttt{admins} & \texttt{admin\_id} is the primary key and a foreign key to \texttt{users.user\_id}; \texttt{employee\_code} is unique. \\
+\texttt{Bill} (many per admin) & \texttt{bills} & \texttt{bill\_id} is the primary key, \texttt{created\_by} is a foreign key to \texttt{admins.admin\_id}. \\
+\texttt{BillAssignment} (link) & \texttt{bill\_assignments} & \texttt{assignment\_id} is the primary key; \texttt{student\_id} and \texttt{bill\_id} are foreign keys and unique as a pair. \\
+\texttt{StudentPayment} (many) & \texttt{student\_payments} & \texttt{payment\_id} is the primary key; \texttt{student\_id} and \texttt{bill\_id} are foreign keys. \\
+\end{longtable}
+
+The paid amount and the outstanding amount of a bill are derived values and have no column. The paid amount is the sum of the amounts in \texttt{student\_payments} for a given student and bill, and the outstanding amount is the bill amount minus that sum, never below zero. Storing them would create a second copy of the truth that could fall out of step with the payment rows, so each read computes them from the rows that already exist.
+
+\section{Table structure}
+\label{sec:tables}
+
+Figure~\ref{fig:er} shows the six tables with their keys. Table~\ref{tab:columns} lists every column with its type and purpose.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\linewidth,height=0.58\textheight,keepaspectratio]{er-diagram.png}
+  \caption{Entity relationship diagram for the MySQL (MariaDB) schema.}
+  \label{fig:er}
+\end{figure}
+
+\begin{longtable}{@{}p{0.15\textwidth}p{0.16\textwidth}p{0.12\textwidth}p{0.49\textwidth}@{}}
+\caption{Columns of each table.}\label{tab:columns}\\
+\toprule
+Table & Column & Type & Purpose \\
+\midrule
+\endfirsthead
+\toprule
+Table & Column & Type & Purpose \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{users} & \texttt{user\_id} & BIGINT & Primary key, generated. \\
+ & \texttt{email} & VARCHAR(120) & Google account used to sign in, unique. \\
+ & \texttt{first\_name}, \texttt{last\_name} & VARCHAR(60) & Display name. \\
+ & \texttt{role} & VARCHAR(10) & \texttt{ADMIN} or \texttt{STUDENT}, checked. \\
+ & \texttt{created\_at} & TIMESTAMP & Row creation time. \\
+\texttt{students} & \texttt{student\_id} & BIGINT & Primary key, also a foreign key to \texttt{users}. \\
+ & \texttt{roll\_number} & VARCHAR(20) & Roll number, unique. \\
+\texttt{admins} & \texttt{admin\_id} & BIGINT & Primary key, also a foreign key to \texttt{users}. \\
+ & \texttt{employee\_code} & VARCHAR(20) & Staff code shown in the portal, unique. \\
+\texttt{bills} & \texttt{bill\_id} & BIGINT & Primary key, generated. \\
+ & \texttt{description} & VARCHAR(255) & Name of the fee. \\
+ & \texttt{amount} & DECIMAL(12,2) & Total, must be positive. \\
+ & \texttt{bill\_date} & DATE & Date of issue. \\
+ & \texttt{deadline} & DATE & Must not be earlier than the bill date. \\
+ & \texttt{created\_by} & BIGINT & Foreign key to \texttt{admins.admin\_id}. \\
+\texttt{bill\_assignments} & \texttt{assignment\_id} & BIGINT & Primary key, generated. \\
+ & \texttt{student\_id}, \texttt{bill\_id} & BIGINT & Foreign keys, unique as a pair. \\
+ & \texttt{assigned\_at} & TIMESTAMP & Assignment time. \\
+\texttt{student\_payments} & \texttt{payment\_id} & BIGINT & Primary key, generated. \\
+ & \texttt{student\_id}, \texttt{bill\_id} & BIGINT & Foreign keys to the paying student and the bill. \\
+ & \texttt{amount} & DECIMAL(12,2) & Instalment amount, must be positive. \\
+ & \texttt{payment\_date} & TIMESTAMP & Time of payment. \\
+ & \texttt{description} & VARCHAR(255) & Optional note supplied by the student. \\
+ & \texttt{edited} & BOOLEAN & Set when an admin corrects the date or note. \\
+\end{longtable}
+
+\section{Implementation}
+\label{sec:implementation}
+
+The schema is created by three scripts, run in order. Table~\ref{tab:scripts} gives their roles.
+
+\begin{longtable}{@{}p{0.30\textwidth}p{0.64\textwidth}@{}}
+\caption{Database scripts.}\label{tab:scripts}\\
+\toprule
+Script & Purpose \\
+\midrule
+\endfirsthead
+\toprule
+Script & Purpose \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{create\_001\_tables.sql} & Creates the six tables with their primary keys, foreign keys, unique keys and indexes. \\
+\texttt{alter\_001\_constraints.sql} & Adds the domain checks on the bill and payment amounts and on the bill dates. \\
+\texttt{insert\_001\_seed.sql} & Inserts a demo admin, a demo student, three bills, the assignments and three instalments. \\
+\end{longtable}
+
+The listing below shows the table definitions, with the foreign keys declared next to the columns they depend on.
+
+\begin{lstlisting}[style=sql]
+CREATE TABLE IF NOT EXISTS users (
+    user_id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    email        VARCHAR(120)    NOT NULL,
+    first_name   VARCHAR(60)     NOT NULL,
+    last_name    VARCHAR(60)     NOT NULL,
+    role         VARCHAR(10)     NOT NULL,
+    created_at   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id),
+    UNIQUE KEY uq_users_email (email),
+    CONSTRAINT chk_users_role CHECK (role IN ('ADMIN', 'STUDENT'))
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS admins (
+    admin_id      BIGINT UNSIGNED NOT NULL,
+    employee_code VARCHAR(20)     NOT NULL,
+    PRIMARY KEY (admin_id),
+    UNIQUE KEY uq_admins_employee_code (employee_code),
+    CONSTRAINT fk_admins_user FOREIGN KEY (admin_id)
+        REFERENCES users (user_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE = InnoDB;
+\end{lstlisting}
+
+\begin{lstlisting}[style=sql]
+CREATE TABLE IF NOT EXISTS bills (
+    bill_id     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    description VARCHAR(255)    NOT NULL,
+    amount      DECIMAL(12, 2)  NOT NULL,
+    bill_date   DATE            NOT NULL,
+    deadline    DATE            NOT NULL,
+    created_by  BIGINT UNSIGNED NOT NULL,
+    created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (bill_id),
+    KEY idx_bills_created_by (created_by),
+    CONSTRAINT fk_bills_created_by FOREIGN KEY (created_by)
+        REFERENCES admins (admin_id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS student_payments (
+    payment_id   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    student_id   BIGINT UNSIGNED NOT NULL,
+    bill_id      BIGINT UNSIGNED NOT NULL,
+    description  VARCHAR(255)    NULL,
+    amount       DECIMAL(12, 2)  NOT NULL,
+    payment_date TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    edited       BOOLEAN         NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (payment_id),
+    CONSTRAINT fk_student_payments_student FOREIGN KEY (student_id)
+        REFERENCES students (student_id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_student_payments_bill FOREIGN KEY (bill_id)
+        REFERENCES bills (bill_id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE = InnoDB;
+\end{lstlisting}
+
+\section{Constraints}
+\label{sec:constraints}
+
+Table~\ref{tab:constraints} lists the integrity rules of the schema and where each one is enforced.
+
+\begin{longtable}{@{}p{0.42\textwidth}p{0.20\textwidth}p{0.32\textwidth}@{}}
+\caption{Integrity rules.}\label{tab:constraints}\\
+\toprule
+Rule & Enforced by & Reason \\
+\midrule
+\endfirsthead
+\toprule
+Rule & Enforced by & Reason \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+One profile per user & Primary key of \texttt{students} and \texttt{admins} & The profile shares the user id. \\
+Unique sign-in email & Unique key on \texttt{users.email} & One Google account maps to one portal account. \\
+Unique roll number and staff code & Unique keys on the profile tables & Two students cannot share a roll number. \\
+A student receives a bill once & Unique key on the assignment pair & Prevents a duplicate assignment. \\
+A payment names a real student and bill & Foreign keys on \texttt{student\_payments} & The ledger entry always points at existing rows. \\
+A bill keeps its creator & FOREIGN KEY \texttt{created\_by}, RESTRICT & An admin with bills cannot be deleted silently. \\
+Positive amounts and ordered dates & Check constraints in the alter script & The amount is above zero and the deadline follows the bill date. \\
+Role values & Check constraint on \texttt{users.role} & Only the two portal roles exist. \\
+\end{longtable}
+
+\section{Assumptions}
+\label{sec:assumptions}
+
+\begin{itemize}[leftmargin=1.2em]
+  \item A student can hold only one Student profile, and an admin can hold only one Admin profile, because both share the user id.
+  \item The roll number applies to students only. Admins are identified by an employee code.
+  \item Amounts are stored in rupees with two decimal places and are never negative.
+  \item A payment is never moved to another student or another bill; a wrong entry is voided and recorded again.
+  \item The assignment table is the only path from a bill to a student, so removing an assignment hides the bill from that student without touching the bill itself.
+\end{itemize}
+
+\end{document}

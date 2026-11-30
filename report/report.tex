@@ -1,0 +1,74 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{parskip}
+\setlength{\parskip}{0pt}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\graphicspath{{../docs/uml/}{../docs/screenshots/}}
+
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{codekw}{RGB}{0,0,160}
+\definecolor{codecom}{RGB}{110,110,110}
+
+\lstdefinestyle{java}{
+  language=Java, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{codecom}\itshape,
+  backgroundcolor=\color{codebg}, breaklines=true, columns=fullflexible,
+  keepspaces=true, frame=single, rulecolor=\color{gray!40},
+  framexleftmargin=4pt, xleftmargin=8pt, aboveskip=6pt, belowskip=6pt
+}
+
+\lstdefinestyle{sql}{
+  language=SQL, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{codecom}\itshape,
+  backgroundcolor=\color{codebg}, breaklines=true, columns=fullflexible,
+  keepspaces=true, frame=single, rulecolor=\color{gray!40},
+  framexleftmargin=4pt, xleftmargin=8pt, aboveskip=6pt, belowskip=6pt
+}
+
+\lstdefinestyle{neutral}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{codecom}\itshape,
+  backgroundcolor=\color{codebg}, breaklines=true, columns=fullflexible,
+  keepspaces=true, frame=single, rulecolor=\color{gray!40},
+  framexleftmargin=4pt, xleftmargin=8pt, aboveskip=6pt, belowskip=6pt
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+\setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+
+\title{Enterprise Software Development Mini Project\\[6pt]
+Student Fee Payment (6.1)\\[6pt]
+\large Aradhya Chakrabarti, MT2026012}
+\author{}
+\date{}
+
+\begin{document}
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+\maketitle
+
+\input{sections/01-functional-design.tex}
+\input{sections/02-actors.tex}
+\input{sections/03-technical-design.tex}
+\input{sections/03b-api.tex}
+\input{sections/04-implementation.tex}
+\input{sections/06-future.tex}
+
+\end{document}

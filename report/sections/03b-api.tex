@@ -1,0 +1,36 @@
+\section{API reference}
+\label{sec:api}
+
+The backend exposes REST endpoints that accept and return JSON under \texttt{/api}. Every path except the login exchange and the health check expects a Bearer token, and the role in the token decides which endpoints answer. Table~\ref{tab:api} lists the endpoints, the request body each one takes and the response it returns. For the paged endpoints, the rows are returned inside a \texttt{content} array, along with the total count and the page metadata.
+
+\begin{longtable}{@{}p{0.31\textwidth}p{0.09\textwidth}p{0.18\textwidth}p{0.36\textwidth}@{}}
+\caption{Endpoints of the student fee payment use case.}\label{tab:api}\\
+\toprule
+Path & Method & Body & Response \\
+\midrule
+\endfirsthead
+\toprule
+Path & Method & Body & Response \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{/api/auth/google} & POST & \texttt{idToken} & Access token, role, name, student id. \\
+\texttt{/api/auth/me} & GET & none & The signed-in user from the token. \\
+\texttt{/api/student/bills} & GET & none, \texttt{page}, \texttt{size} & Page of due bills with the paid and outstanding amounts. \\
+\texttt{/api/student/payments} & GET & none & Every instalment of the student, newest first. \\
+\texttt{/api/student/payments} & POST & \texttt{studentBillId}, \texttt{amount}, \texttt{description} & The saved instalment. \\
+\texttt{/api/admin/users} & GET & none & Every admin and student account. \\
+\texttt{/api/admin/users} & POST & roll number, names, email, role & The created account. \\
+\texttt{/api/admin/users/\{id\}} & PUT & the same fields & The updated account. \\
+\texttt{/api/admin/users/\{id\}} & DELETE & none & Empty body. \\
+\texttt{/api/admin/bills} & GET & none, paged & Page of bills with the creator and assigned count. \\
+\texttt{/api/admin/bills} & POST & description, amount, dates, student ids & The created bill. \\
+\texttt{/api/admin/bills/\{id\}} & PUT & description, amount, dates & The updated bill. \\
+\texttt{/api/admin/bills/\{id\}} & DELETE & none & Empty body. \\
+\texttt{.../bills/\{id\}/assign} & POST & student ids & The bill with the new assigned count. \\
+\texttt{.../assignments/\{sid\}} & DELETE & none & The bill with the new assigned count. \\
+\texttt{/api/admin/payments} & GET & none, paged & Page of payments with the student and bill. \\
+\texttt{/api/admin/payments/\{id\}} & PUT & payment date, note & The corrected payment, marked edited. \\
+\texttt{/api/admin/payments/\{id\}} & DELETE & none & Empty body. \\
+\end{longtable}
