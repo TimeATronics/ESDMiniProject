@@ -1,0 +1,11 @@
+\section{Possible future changes}
+\label{sec:future}
+
+Each change below extends the student payment flow or the admin records that support it, and all of them fall within use case 6.1.
+\begin{itemize}[leftmargin=1.2em]
+  \item Receipt e-mail: after a payment is saved, \texttt{StudentFeeService} could call a mail component that attaches a PDF receipt with the bill details, the instalment amount and the outstanding balance.
+  \item Student receipt view: a student could open a receipt for any settled bill from the payment history, listing every instalment with its date and note. This adds one read endpoint in \texttt{StudentFeeController} and a small view in \texttt{StudentDashboard}.
+  \item Part payment reminders: a scheduled job could list the bills whose deadline is near and whose outstanding amount is still above zero, and send each student one reminder. The query is the same one that \texttt{StudentFeeService.listBills} runs, with the due-date filter added.
+  \item Payment audit: an edit or a void could write a row to a \texttt{payment\_audit} table with the old amount, the new date and note, and the editing admin.
+  \item CSV export of payments: the Payments tab could download the current records, built from the same rows that \texttt{GET /api/admin/payments} returns.
+\end{itemize}

@@ -1,0 +1,25 @@
+\section{Use case overview}
+\label{sec:usecases}
+Table~\ref{tab:usecases} lists the main use cases of the portal and the outcome each one produces for its primary actor.
+
+\begin{longtable}{@{}p{0.06\textwidth}p{0.24\textwidth}p{0.13\textwidth}p{0.45\textwidth}@{}}
+\caption{Main use cases.}\label{tab:usecases}\\
+\toprule
+ID & Use case & Primary actor & Outcome \\
+\midrule
+\endfirsthead
+\toprule
+ID & Use case & Primary actor & Outcome \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+UC-01 & Sign in with Google & Student, Admin & The portal verifies the Google ID token and issues a JWT for the role of the account, and an unregistered email is refused. \\
+UC-02 & View due bills & Student & The student sees a page of their unpaid or partly paid bills with the amount, paid amount, outstanding amount and deadline of each. \\
+UC-03 & Pay an instalment & Student & The portal records the entered amount against the chosen bill and lowers its outstanding balance. \\
+UC-04 & View payment history & Student & The student sees all recorded instalments, with the newest payment first. \\
+UC-05 & Manage users & Admin & The admin creates, updates or deletes admin and student accounts within the rules on roles, payments and assignments. \\
+UC-06 & Manage bills & Admin & The admin creates, edits or deletes bills, and each bill keeps its creator and its assigned students. \\
+UC-07 & Assign bills & Admin & The admin assigns a bill to one or more students or removes an assignment, so the bill appears in the student's list of due bills. \\
+UC-08 & Manage payments & Admin & The admin reviews recorded payments, corrects the date and note of a payment, or voids it. \\
+\end{longtable}
