@@ -68,7 +68,7 @@ public class User {
     }
 
     public void update(String email, String firstName, String lastName, Role role) {
-        this.email = email.trim().toLowerCase(java.util.Locale.ROOT);
+        this.email = email;
         this.firstName = firstName;
         this.lastName = lastName;
         this.role = role;

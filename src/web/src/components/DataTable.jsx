@@ -14,10 +14,8 @@ export default function DataTable({ columns, actions, rows, getKey, empty }) {
     return <p className="empty">{empty}</p>;
   }
 
-  // Keep the current page valid after rows shrink (a payment, a delete).
-  const current = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
-
   const pages = Math.ceil(rows.length / PAGE_SIZE);
+  const current = Math.min(page, pages - 1);
   const visible = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
 
   return (
