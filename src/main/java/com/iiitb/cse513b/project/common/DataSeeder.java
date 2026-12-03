@@ -12,13 +12,13 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-import com.iiitb.cse513b.project.admin.Admin;
-import com.iiitb.cse513b.project.admin.AdminRepository;
-import com.iiitb.cse513b.project.billing.Bill;
-import com.iiitb.cse513b.project.billing.BillRepository;
-import com.iiitb.cse513b.project.security.Role;
-import com.iiitb.cse513b.project.user.User;
-import com.iiitb.cse513b.project.user.UserRepository;
+import com.iiitb.cse513b.project.entity.Admin;
+import com.iiitb.cse513b.project.repository.AdminRepository;
+import com.iiitb.cse513b.project.entity.Bill;
+import com.iiitb.cse513b.project.repository.BillRepository;
+import com.iiitb.cse513b.project.entity.Role;
+import com.iiitb.cse513b.project.entity.User;
+import com.iiitb.cse513b.project.repository.UserRepository;
 
 /**
  * Bootstraps a fresh database with the first admin account and a few demo bills.

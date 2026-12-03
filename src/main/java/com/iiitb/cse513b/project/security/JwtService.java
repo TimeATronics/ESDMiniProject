@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import com.iiitb.cse513b.project.entity.Role;
 
 @Service
 public class JwtService {

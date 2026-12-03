@@ -1,0 +1,41 @@
+@startuml
+title Academic ERP - Use Case 6.1 - Student Fee Payment - Admin actions
+skinparam sequenceMessageAlign left
+
+actor Admin
+participant "React client" as ui
+participant "SecurityConfig" as sec
+participant "AdminController" as ctl
+participant "AdminService" as svc
+database "MySQL (MariaDB)" as db
+
+Admin -> ui : open the Users, Bills or Payments tab
+ui -> sec : request with Bearer token
+sec -> sec : check ROLE_ADMIN and the path rule
+sec --> ui : 403 when the role is wrong
+
+== Create a student or an admin ==
+ui -> ctl : POST /api/admin/users
+ctl -> svc : createUser(request)
+svc -> db : check email and roll number
+svc -> db : insert users row
+svc -> db : insert students or admins profile
+ctl --> ui : created account
+
+== Raise a bill and assign it ==
+ui -> ctl : POST /api/admin/bills
+ctl -> svc : createBill(request, actor)
+svc -> db : insert bill with created_by = admin
+svc -> db : insert one bill_assignments row per student
+ctl --> ui : bill with the creator and assigned count
+
+== Correct or void a payment ==
+ui -> ctl : PUT /api/admin/payments/{id}
+ctl -> svc : updatePayment(id, date, note)
+svc -> db : update date and note, set edited = true
+ctl --> ui : corrected payment
+ui -> ctl : DELETE /api/admin/payments/{id}
+ctl -> svc : deletePayment(id)
+svc -> db : delete the instalment row
+ctl --> ui : empty body
+@enduml

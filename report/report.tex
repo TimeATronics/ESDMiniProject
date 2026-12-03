@@ -3,7 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage[margin=0.65in]{geometry}
+\usepackage[margin=0.7in]{geometry}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{graphicx}
@@ -11,9 +11,7 @@
 \usepackage{longtable}
 \usepackage{array}
 \usepackage{booktabs}
-\usepackage{amsmath}
 \usepackage{parskip}
-\setlength{\parskip}{0pt}
 \usepackage{enumitem}
 \usepackage{hyperref}
 \hypersetup{hidelinks}
@@ -23,22 +21,6 @@
 \definecolor{codekw}{RGB}{0,0,160}
 \definecolor{codecom}{RGB}{110,110,110}
 
-\lstdefinestyle{java}{
-  language=Java, basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{codecom}\itshape,
-  backgroundcolor=\color{codebg}, breaklines=true, columns=fullflexible,
-  keepspaces=true, frame=single, rulecolor=\color{gray!40},
-  framexleftmargin=4pt, xleftmargin=8pt, aboveskip=6pt, belowskip=6pt
-}
-
-\lstdefinestyle{sql}{
-  language=SQL, basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\color{codekw}\bfseries, commentstyle=\color{codecom}\itshape,
-  backgroundcolor=\color{codebg}, breaklines=true, columns=fullflexible,
-  keepspaces=true, frame=single, rulecolor=\color{gray!40},
-  framexleftmargin=4pt, xleftmargin=8pt, aboveskip=6pt, belowskip=6pt
-}
-
 \lstdefinestyle{neutral}{
   basicstyle=\ttfamily\footnotesize,
   keywordstyle=\color{codekw}\bfseries, commentstyle=\color{codecom}\itshape,
@@ -47,8 +29,7 @@
   framexleftmargin=4pt, xleftmargin=8pt, aboveskip=6pt, belowskip=6pt
 }
 
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-
+\setlength{\parskip}{0pt}
 \setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,partopsep=0pt}
 \setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,partopsep=0pt}
 
@@ -64,11 +45,530 @@ Student Fee Payment (6.1)\\[6pt]
 \setlength{\emergencystretch}{3em}
 \maketitle
 
-\input{sections/01-functional-design.tex}
-\input{sections/02-actors.tex}
-\input{sections/03-technical-design.tex}
-\input{sections/03b-api.tex}
-\input{sections/04-implementation.tex}
-\input{sections/06-future.tex}
+\section*{Source}
+\addcontentsline{toc}{section}{Source}
+The complete source code for this project is available at
+\url{https://github.com/TimeATronics/ESDMiniProject}.
+
+% ---------------------------------------------------------------- 1
+\section{Functional design}
+\label{sec:functional}
+
+\subsection{Purpose and scope}
+This portal handles use case 6.1 of the Academic ERP, student fee payment.
+\begin{itemize}[leftmargin=1.2em]
+  \item A student signs in with Google and sees the bills due for their own account.
+  \item A bill can be paid in one or more instalments, and every instalment is recorded against the bill.
+  \item The amount paid and the outstanding balance are shown for each bill.
+  \item An admin, acting as the accounts employee, manages accounts, bills, assignments and payment records.
+\end{itemize}
+
+\subsection{Actors}
+There are three user roles in this use case, and Table~\ref{tab:actors} mentions the responsibility of each one.
+
+\begin{longtable}{@{}p{0.16\textwidth}p{0.76\textwidth}@{}}
+\caption{Actors and their responsibilities.}\label{tab:actors}\\
+\toprule
+Actor & Responsibility \\
+\midrule
+\endfirsthead
+\toprule
+Actor & Responsibility \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Admin & The accounts employee. Maintains user accounts, raises bills, assigns bills to students, and reviews, corrects or voids recorded payments. \\
+Student & The normal user. Signs in, views the bills due for their own account, pays instalments against those bills and reviews the payment history. \\
+System & The portal. Verifies Google ID tokens, issues and checks the application JWT, serves the due bills, records each instalment and computes the balance of every bill. \\
+\end{longtable}
+
+\subsection{Functional requirements}
+Table~\ref{tab:requirements} mentions the various functional requirements for this use case.
+
+\begin{longtable}{@{}p{0.1\textwidth}p{0.82\textwidth}@{}}
+\caption{Requirements by area.}\label{tab:requirements}\\
+\toprule
+ID & Requirement \\
+\midrule
+\endfirsthead
+\toprule
+ID & Requirement \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+AUTH-01 & The login page shows a Google sign-in button, and the frontend sends the returned ID token to \texttt{/api/auth/google}. \\
+AUTH-02 & The backend verifies the token against the Google keys, the issuer, the client id and the \texttt{email\_verified} claim, and rejects an unregistered email. \\
+AUTH-03 & For a registered account the backend issues an HS256 JWT with the role and, for a student, the student id. The token is valid for 3600 seconds. \\
+AUTH-04 & A request without a valid token receives 401, and a request with the wrong role receives 403. \\
+STU-01 & A student lists the due bills through \texttt{GET /api/student/bills}. The response is paged at five rows by default. \\
+STU-02 & A fully settled bill is removed from the due list. \\
+STU-03 & A student pays an instalment with a bill, an amount and an optional note through \texttt{POST /api/student/payments}. \\
+STU-04 & A student lists every instalment through \texttt{GET /api/student/payments}, newest first. \\
+ADM-01 & An admin creates, updates and deletes admin and student accounts through \texttt{/api/admin/users}. \\
+BIL-01 & An admin creates, edits and deletes bills through \texttt{/api/admin/bills}. Each row also shows the creator and the number of assigned students. \\
+BIL-02 & An admin assigns a bill to students and removes an assignment through the assignment endpoints. \\
+PAY-01 & An admin lists recorded payments, corrects the date and note of a payment, or voids it. \\
+SYS-01 & A payment is accepted only when the bill is assigned to the student, the amount is positive with at most two decimal places, and it does not exceed the outstanding amount. \\
+SYS-02 & The paid amount of a bill is the sum of its recorded payments. The outstanding amount is the bill amount minus that sum. \\
+SYS-03 & The admin dashboard has Users, Bills and Payments tabs, and shared tables show five rows per page. \\
+SYS-04 & A validation failure returns 400 with a field message, an unknown resource returns 404 and a business conflict returns 409. \\
+\end{longtable}
+
+\subsection{Business rules}
+
+\paragraph{Money and instalments}
+The monetary values should be stored with two decimal places.
+\begin{itemize}[leftmargin=1.2em]
+  \item An instalment should be greater than zero and should not exceed the outstanding amount of the bill.
+  \item A payment should not be made against a bill that is already settled.
+  \item A payment should be made only against a bill assigned to the student who is paying.
+  \item The outstanding amount should never be less than zero. A bill whose outstanding amount becomes zero should drop out of the due list.
+\end{itemize}
+
+\paragraph{Bills and assignments}
+\begin{itemize}[leftmargin=1.2em]
+  \item The deadline of a bill should not be earlier than the bill date.
+  \item The amount of a bill should not be reduced below the amount already collected against it.
+  \item A bill with recorded payments should not be deleted, and a student with payments or open assignments should not be deleted.
+  \item A student should not be removed from a bill once a payment for that bill has been recorded.
+\end{itemize}
+
+\paragraph{Accounts, roles and payments}
+\begin{itemize}[leftmargin=1.2em]
+  \item Accounts should be stored in the \texttt{users} table with the role, email, first name and last name. Admins and students should be stored in separate profile tables that share the user id.
+  \item An admin should never pay a bill, and a student should never reach the admin endpoints.
+  \item An admin should not delete their own account, and the last admin should not be removed.
+  \item An admin should not change the amount of a recorded payment, only its date and note.
+  \item A correction should mark the payment as edited, and voiding a payment should raise the outstanding amount of its bill again.
+\end{itemize}
+
+% ---------------------------------------------------------------- 2
+\section{Use case overview}
+\label{sec:usecases}
+Table~\ref{tab:usecases} mentions the main use cases of the portal and the outcome of each one.
+
+\begin{longtable}{@{}p{0.06\textwidth}p{0.24\textwidth}p{0.13\textwidth}p{0.45\textwidth}@{}}
+\caption{Main use cases.}\label{tab:usecases}\\
+\toprule
+ID & Use case & Primary actor & Outcome \\
+\midrule
+\endfirsthead
+\toprule
+ID & Use case & Primary actor & Outcome \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+UC-01 & Sign in with Google & Student, Admin & The portal verifies the Google ID token and issues a JWT for the role of the account. An unregistered email is rejected. \\
+UC-02 & View due bills & Student & The student sees a page of unpaid or partly paid bills with the amount, paid amount, outstanding amount and deadline. \\
+UC-03 & Pay an instalment & Student & The portal records the amount against the chosen bill and lowers its outstanding amount. \\
+UC-04 & View payment history & Student & The student sees all recorded instalments, with the newest payment first. \\
+UC-05 & Manage users & Admin & The admin creates, updates or deletes admin and student accounts. \\
+UC-06 & Manage bills & Admin & The admin creates, edits or deletes bills. Each bill stores its creator and its assigned students. \\
+UC-07 & Assign bills & Admin & The admin assigns a bill to one or more students or removes an assignment. \\
+UC-08 & Manage payments & Admin & The admin reviews recorded payments, corrects the date and note of a payment, or voids it. \\
+\end{longtable}
+
+% ---------------------------------------------------------------- 3
+\section{Technical design}
+\label{sec:technical}
+
+\subsection{Architecture}
+The system has two parts that share one MySQL (MariaDB) database.
+\begin{itemize}[leftmargin=1.2em]
+  \item The frontend is a React 19 single-page application built with Vite 7. It contains the login page and the two dashboards, and it calls the backend through REST APIs.
+  \item The backend is a Spring Boot 3.5.6 application on Java 21, built with Maven, and it exposes the REST endpoints under \texttt{/api}.
+  \item Data is read from and written to MySQL (MariaDB) through Spring Data JPA and Hibernate 6.
+  \item Spring Security verifies the bearer token on every request.
+  \item The Java code is divided by layer rather than by feature: \texttt{controller} holds the REST entry points, \texttt{service} holds the business rules, \texttt{repository} holds the Spring Data interfaces, \texttt{entity} holds the JPA classes, \texttt{dto} holds the request and response records, and \texttt{security} and \texttt{config} hold the token handling and the security configuration.
+\end{itemize}
+
+One payment request passes through these layers.
+\begin{enumerate}[leftmargin=1.6em]
+  \item The browser sends \texttt{POST /api/student/payments} with the assignment id, the amount and the note.
+  \item Spring Security verifies the bearer token and its role.
+  \item \texttt{StudentFeeController} validates the body and takes the \texttt{studentId} claim from the token.
+  \item \texttt{StudentFeeService} finds the assignment for that student, sums the payments already recorded, compares the new amount with the outstanding amount, and stores the payment.
+  \item The saved payment is returned to the browser and shown in a confirmation dialog.
+\end{enumerate}
+Figure~\ref{fig:payment-flow} shows this flow as a sequence diagram.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\linewidth,height=0.42\textheight,keepaspectratio]{sequence-payment.png}
+  \caption{Login and one instalment from start to finish.}
+  \label{fig:payment-flow}
+\end{figure}
+
+\subsection{Domain model}
+Figure~\ref{fig:domain} shows the six classes and one enumeration involved in the fee payment.
+\begin{itemize}[leftmargin=1.2em]
+  \item \texttt{User} stores the login identity: the email, the first name, the last name and the role. The role is either \texttt{ADMIN} or \texttt{STUDENT}.
+  \item \texttt{Student} and \texttt{Admin} are profile classes. Both use the user id as their own key, so each profile row points back to one login row.
+  \item An admin can create many \texttt{Bill} rows, and each bill stores the admin who created it.
+  \item A bill applies to many students through \texttt{BillAssignment}, which stores one row for each student and bill pair.
+  \item A student can make many \texttt{StudentPayment} rows, and each payment refers to the bill it settles.
+  \item \texttt{Bill} stores the description, the amount, the bill date and the deadline.
+  \item \texttt{StudentPayment} stores the amount, the payment time, an optional note and an \texttt{edited} flag that an admin correction sets.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{class-diagram.png}
+    \small (a) Conceptual class diagram.
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{er-diagram.png}
+    \small (b) Entity relationship diagram.
+  \end{minipage}
+  \caption{Class diagram and schema for the fee-payment use case.}
+  \label{fig:domain}
+\end{figure}
+
+\subsection{Database design}
+Figure~\ref{fig:domain}(b) shows the six tables, and Table~\ref{tab:tables} maps each class to its table.
+\begin{itemize}[leftmargin=1.2em]
+  \item In the \texttt{users} table, \texttt{user\_id} is the primary key and \texttt{email} has a unique key.
+  \item The \texttt{students} and \texttt{admins} tables reuse the user id as both the primary key and a foreign key to \texttt{users.user\_id}. The profile row and the login row therefore always store the same value.
+  \item The column \texttt{student\_id} appears in \texttt{bill\_assignments} and \texttt{student\_payments} as a foreign key to \texttt{students}.
+  \item The column \texttt{bill\_id} appears in the same two tables as a foreign key to \texttt{bills}.
+  \item In the \texttt{bills} table, \texttt{created\_by} is a foreign key to \texttt{admins.admin\_id}.
+\end{itemize}
+
+\begin{longtable}{@{}p{0.17\textwidth}p{0.19\textwidth}p{0.56\textwidth}@{}}
+\caption{Classes and their tables.}\label{tab:tables}\\
+\toprule
+Class & Table & Key columns \\
+\midrule
+\endfirsthead
+\toprule
+Class & Table & Key columns \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{User} & \texttt{users} & Primary key \texttt{user\_id}; unique key \texttt{email}; check on \texttt{role}. \\
+\texttt{Student} & \texttt{students} & Primary key \texttt{student\_id}, also a foreign key to \texttt{users.user\_id}; unique key \texttt{roll\_number}. \\
+\texttt{Admin} & \texttt{admins} & Primary key \texttt{admin\_id}, also a foreign key to \texttt{users.user\_id}; unique key \texttt{employee\_code}. \\
+\texttt{Bill} & \texttt{bills} & Primary key \texttt{bill\_id}; foreign key \texttt{created\_by} to \texttt{admins.admin\_id}; checks on a positive \texttt{amount} and on \texttt{deadline} not earlier than \texttt{bill\_date}. \\
+\texttt{BillAssignment} & \texttt{bill\_assignments} & Primary key \texttt{assignment\_id}; foreign keys \texttt{student\_id} and \texttt{bill\_id}; unique key on the pair. \\
+\texttt{StudentPayment} & \texttt{student\_payments} & Primary key \texttt{payment\_id}; foreign keys \texttt{student\_id} and \texttt{bill\_id}; check on a positive \texttt{amount}. \\
+\end{longtable}
+
+The mapping uses three rules.
+\begin{itemize}[leftmargin=1.2em]
+  \item The profile tables use a one-to-one shared key and store no separate foreign key column.
+  \item The many-to-many link between bills and students resolves into the assignment table.
+  \item Every instalment stores a student and a bill, so the paid amount and the outstanding amount are computed by summing payments and are not stored on the bill.
+\end{itemize}
+
+\subsection{Authentication and access rules}
+Google Identity Services returns a Google ID token to the browser, and the frontend sends it to \texttt{POST /api/auth/google}.
+\begin{itemize}[leftmargin=1.2em]
+  \item \texttt{GoogleTokenVerifier} checks the signature against the published Google keys, the issuer, the audience client id and the \texttt{email\_verified} claim.
+  \item \texttt{AuthService} looks up the verified email in the \texttt{users} table.
+  \item For a registered account, \texttt{JwtService} signs an HS256 token with the role and, for a student, the student id. The token is valid for 3600 seconds.
+  \item \texttt{SecurityConfig} requires \texttt{ROLE\_ADMIN} for \texttt{/api/admin/**} and \texttt{ROLE\_STUDENT} for \texttt{/api/student/**}.
+  \item The payment route also uses \texttt{@PreAuthorize("hasRole('STUDENT')")}.
+  \item An admin token has no \texttt{studentId} claim, so a student route rejects it with 403.
+  \item A student token never has \texttt{ROLE\_ADMIN}, so an admin route rejects it at the filter.
+\end{itemize}
+Table~\ref{tab:paths} mentions the paths and the role each one requires.
+
+\begin{longtable}{@{}p{0.44\textwidth}p{0.15\textwidth}p{0.33\textwidth}@{}}
+\caption{Paths and the roles that may call them.}\label{tab:paths}\\
+\toprule
+Path & Role & What the caller can do \\
+\midrule
+\endfirsthead
+\toprule
+Path & Role & What the caller can do \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{POST /api/auth/google} & None & Exchange a Google ID token for an application JWT. \\
+\texttt{GET /api/auth/me} & Any user & Read the current user from the token. \\
+\texttt{GET /api/student/bills} & Student & List the due bills of the student. \\
+\texttt{GET /api/student/payments} & Student & List the instalments of the student. \\
+\texttt{POST /api/student/payments} & Student & Record one instalment against an assigned bill. \\
+\texttt{/api/admin/users} & Admin & Manage student and admin accounts. \\
+\texttt{/api/admin/bills} & Admin & Manage bills, assignments included. \\
+\texttt{/api/admin/payments} & Admin & Review, correct or void payments. \\
+\end{longtable}
+
+\subsection{Validation and errors}
+The request bodies are Java records with validation annotations, and each controller validates the body with \texttt{@Valid}.
+\begin{itemize}[leftmargin=1.2em]
+  \item \texttt{PaymentRequest} needs a bill id, an amount of at least 0.01 with at most two decimal places, and a note of at most 255 characters.
+  \item \texttt{CreateBillRequest} needs a description, an amount, a bill date and a deadline.
+  \item \texttt{AssignBillRequest} needs at least one student.
+  \item A failed check stops the call before the service runs.
+  \item \texttt{GlobalExceptionHandler} converts every failure into a JSON \texttt{ApiError} with the time, status, message and path, and, for validation failures, the field messages.
+\end{itemize}
+Table~\ref{tab:errors} mentions the conditions and the status of each one.
+
+\begin{longtable}{@{}p{0.62\textwidth}p{0.10\textwidth}p{0.2\textwidth}@{}}
+\caption{Failure conditions and their status codes.}\label{tab:errors}\\
+\toprule
+Condition & Status & Source \\
+\midrule
+\endfirsthead
+\toprule
+Condition & Status & Source \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+A field fails a validation rule, or the JSON body cannot be parsed & 400 & Validation handlers \\
+A business request is invalid, such as an amount over the outstanding amount & 400 & Bad request handler \\
+The Google ID token or the JWT fails a check & 401 & Verifier, entry point \\
+The token has the wrong role, or a student route has no student id & 403 & Access handler \\
+The student, bill, assignment or payment does not exist & 404 & Not found handler \\
+The operation conflicts with stored data, such as a paid bill on delete & 409 & Conflict handler \\
+Any other error & 500 & Generic handler \\
+\end{longtable}
+
+A unique key clash raises \texttt{DataIntegrityViolationException}, which the handler also returns as 409. Any unexpected exception is logged in full and returns 500 with a generic message, so no stack trace reaches the browser.
+
+\subsection{Frontend structure}
+\begin{itemize}[leftmargin=1.2em]
+  \item \texttt{App} stores the user and the token, calls \texttt{GET /api/auth/me} when a token exists, and renders \texttt{LoginPage} or one of the two dashboards.
+  \item \texttt{StudentDashboard} shows the due bills in a table with an amount field, a Pay button and a note, and the payment history in a second table below.
+  \item \texttt{AdminDashboard} has three tabs for users, bills and payments.
+  \item \texttt{DataTable} pages any list at five rows with Previous and Next buttons.
+  \item \texttt{Modal} confirms each change and closes on Escape or a backdrop click.
+  \item \texttt{AssignmentEditor} shows one checkbox per student and posts the selected ids to the assign endpoint.
+  \item Every request goes through the \texttt{api} helper in \texttt{src/api.js}. The helper adds the stored token as a Bearer header and turns a non-success response into an \texttt{Error} with the status and the field messages.
+\end{itemize}
+
+\subsection{Admin sequence}
+Figure~\ref{fig:admin-flow} shows the three admin actions from the browser to the database: creating an account, raising and assigning a bill, and correcting or voiding a payment.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.62\textheight,keepaspectratio]{sequence-admin.png}
+  \caption{Admin actions in sequence.}
+  \label{fig:admin-flow}
+\end{figure}
+
+% ---------------------------------------------------------------- 4
+\section{API reference}
+\label{sec:api}
+
+The backend exposes REST endpoints under \texttt{/api}. Every path except the login exchange and the health check requires a Bearer token, and the role in the token decides which endpoints answer. For the paged endpoints, the rows are returned inside a \texttt{content} array with the total count. Table~\ref{tab:api} mentions the endpoints, the request body and the response of each one.
+
+\begin{longtable}{@{}p{0.36\textwidth}p{0.07\textwidth}p{0.17\textwidth}p{0.32\textwidth}@{}}
+\caption{Endpoints of the student fee payment use case.}\label{tab:api}\\
+\toprule
+Path & Method & Body & Response \\
+\midrule
+\endfirsthead
+\toprule
+Path & Method & Body & Response \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{\allowbreak/api\allowbreak/auth/google} & POST & \texttt{idToken} & Access token, role, name, student id. \\
+\texttt{\allowbreak/api\allowbreak/auth/me} & GET & none & The signed-in user from the token. \\
+\texttt{\allowbreak/api\allowbreak/student/bills} & GET & none, \texttt{page}, \texttt{size} & Page of due bills with the paid and outstanding amounts. \\
+\texttt{\allowbreak/api\allowbreak/student/payments} & GET & none & Every instalment of the student, newest first. \\
+\texttt{\allowbreak/api\allowbreak/student/payments} & POST & bill id, amount, note & The saved instalment. \\
+\texttt{\allowbreak/api\allowbreak/admin/users} & GET & none & Every admin and student account. \\
+\texttt{\allowbreak/api\allowbreak/admin/users} & POST & roll number, names, email, role & The created account. \\
+\texttt{\allowbreak/api\allowbreak/admin/users/\allowbreak\{id\}} & PUT & the same fields & The updated account. \\
+\texttt{\allowbreak/api\allowbreak/admin/users/\allowbreak\{id\}} & DELETE & none & Empty body. \\
+\texttt{\allowbreak/api\allowbreak/admin/bills} & GET & none, paged & Page of bills with the creator and assigned count. \\
+\texttt{\allowbreak/api\allowbreak/admin/bills} & POST & description, amount, dates, student ids & The created bill. \\
+\texttt{\allowbreak/api\allowbreak/admin/bills/\allowbreak\{id\}} & PUT & description, amount, dates & The updated bill. \\
+\texttt{\allowbreak/api\allowbreak/admin/bills/\allowbreak\{id\}} & DELETE & none & Empty body. \\
+\texttt{\allowbreak/api\allowbreak/admin/bills/\allowbreak\{id\}/\allowbreak assign} & POST & student ids & The bill with the new assigned count. \\
+\texttt{\allowbreak/api\allowbreak/admin/bills/\allowbreak\{id\}/assign/\allowbreak\{sid\}} & DELETE & none & The bill with the new assigned count. \\
+\texttt{\allowbreak/api\allowbreak/admin/payments} & GET & none, paged & Page of payments with the student and bill. \\
+\texttt{\allowbreak/api\allowbreak/admin/payments/\allowbreak\{id\}} & PUT & payment date, note & The corrected payment, marked edited. \\
+\texttt{\allowbreak/api\allowbreak/admin/payments/\allowbreak\{id\}} & DELETE & none & Empty body. \\
+\end{longtable}
+
+% ---------------------------------------------------------------- 5
+\section{Implementation}
+\label{sec:implementation}
+
+\subsection{Project structure}
+Table~\ref{tab:packages} mentions the packages and folders of the project and the part of the application each one owns.
+
+\begin{longtable}{@{}p{0.3\textwidth}p{0.64\textwidth}@{}}
+\caption{Packages and responsibilities.}\label{tab:packages}\\
+\toprule
+Path & Responsibility \\
+\midrule
+\endfirsthead
+\toprule
+Path & Responsibility \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{controller/} & \texttt{AdminController}, \texttt{StudentFeeController}, \texttt{AuthController} and \texttt{HealthController}. These accept the requests and return the responses. \\
+\texttt{service/} & \texttt{AdminService}, \texttt{StudentFeeService} and \texttt{AuthService}. These apply the business rules. \\
+\texttt{repository/} & The Spring Data interfaces for every entity. \\
+\texttt{entity/} & \texttt{User}, \texttt{Student}, \texttt{Admin}, \texttt{Bill}, \texttt{BillAssignment}, \texttt{StudentPayment} and the \texttt{Role} enumeration. \\
+\texttt{dto/} & The request and response records. \\
+\texttt{security/, config/} & \texttt{GoogleTokenVerifier}, \texttt{JwtService} and the role rules in \texttt{SecurityConfig}. \\
+\texttt{common/} & \texttt{GlobalExceptionHandler}, \texttt{ApiError}, \texttt{DataSeeder} and the exception classes. \\
+\texttt{src/web/src/components} & \texttt{LoginPage}, \texttt{StudentDashboard}, \texttt{AdminDashboard}, \texttt{DataTable}, \texttt{Modal} and \texttt{AssignmentEditor}. \\
+\texttt{docs/} & The SQL scripts in \texttt{database/}, the diagrams in \texttt{uml/} and the screenshots. \\
+\end{longtable}
+
+A request from the browser passes through five stages.
+\begin{enumerate}[leftmargin=1.6em]
+  \item The \texttt{api} helper adds the Bearer token.
+  \item \texttt{SecurityConfig} maps the \texttt{role} claim to an authority and checks the path rule.
+  \item A controller validates the body.
+  \item The service applies the business rule through a repository, and Hibernate writes to MySQL (MariaDB).
+  \item The service returns a response record, which Jackson serialises.
+\end{enumerate}
+
+\subsection{Student fee payment}
+The \texttt{studentId} field from the token is used in \texttt{StudentFeeController} to filter the records for every call, so a student can reach only their own bills and payments.
+\begin{itemize}[leftmargin=1.2em]
+  \item A student can reach only records that belong to them, because the token holds the student id.
+  \item When a payment is made, the bill id, the amount, the payment date and the note are stored in the \texttt{StudentPayment} entity, and the date is set to the time of the request.
+  \item Before the payment is stored, \texttt{StudentFeeService} computes the paid amount as the sum of the earlier instalments for that student and bill, and the outstanding amount as the bill amount minus that sum.
+  \item The two checks in Listing~\ref{lst:pay} then run. A settled bill is rejected with a conflict, and an amount above the outstanding amount is rejected with a bad request.
+  \item A bill that belongs to another student returns 404, which does not reveal whether the row exists.
+\end{itemize}
+
+\begin{lstlisting}[style=neutral,language=Java,caption={Amount checks before an instalment is stored.},label={lst:pay},basicstyle=\ttfamily\footnotesize]
+BigDecimal outstanding = outstanding(studentBill);
+if (outstanding.signum() == 0) {
+    throw new ConflictException("This bill is already settled.");
+}
+if (amount.compareTo(outstanding) > 0) {
+    throw new BadRequestException("Payment cannot exceed the outstanding amount of " + outstanding + ".");
+}
+\end{lstlisting}
+
+The due list is paged. The page defaults to five bills, and the result keeps the original count, so a page can have fewer than five rows once some bills are settled. Any bill whose outstanding amount is zero is left out of the list. The payment history returns every instalment of the student, newest first.
+
+\subsection{Admin user management}
+\begin{itemize}[leftmargin=1.2em]
+  \item When a user is created, the email is lowercased and checked for a duplicate. The transaction then stores one row in \texttt{users} and one row in \texttt{students} with the roll number or in \texttt{admins} with the staff code, according to the role.
+  \item A second check covers the roll number.
+  \item The Users tab has a role selector, shows the roll number only for a student, and lists admins and students together.
+  \item A changed email is checked against every other account.
+  \item A roll number is not changed when the student already has bills or payments, because those rows point at the profile.
+  \item Deletion is refused for the actor's own admin account, for a student with recorded payments and for a student with assigned bills. When every rule passes, the profile row and then the user row are deleted.
+\end{itemize}
+
+\subsection{Admin bill management}
+\begin{itemize}[leftmargin=1.2em]
+  \item When a bill is created, the deadline is checked against the bill date, the admin profile of the actor is stored as the creator, and one \texttt{BillAssignment} row is stored for each selected student.
+  \item The Bills table shows the creator, the amount, the deadline and the number of assigned students.
+  \item An assignment ignores duplicate ids and reports a missing student as 404. A unique constraint rejects a second copy of the same pair.
+  \item An update is refused when the new amount is below the amount already collected, so the paid total can never exceed the bill amount.
+  \item A delete is refused for a bill with any recorded payment. Otherwise the assignments are deleted first and then the bill.
+\end{itemize}
+
+\subsection{Admin payment management}
+\begin{itemize}[leftmargin=1.2em]
+  \item The payments list is paged, newest first.
+  \item A correction accepts only a date and a note, and it sets the \texttt{edited} flag that the Payments tab shows beside the amount.
+  \item A wrong amount is handled by voiding the instalment and recording it again, so the ledger stays close to what the student actually paid.
+  \item Voiding an instalment raises the outstanding amount of its bill again.
+\end{itemize}
+
+\subsection{Database scripts}
+The three scripts in \texttt{docs/database} run in order, and Table~\ref{tab:scripts} mentions the role of each one.
+
+\begin{longtable}{@{}p{0.32\textwidth}p{0.62\textwidth}@{}}
+\caption{Database scripts.}\label{tab:scripts}\\
+\toprule
+Script & Purpose \\
+\midrule
+\endfirsthead
+\toprule
+Script & Purpose \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{create\_001\_tables.sql} & Creates the six tables with their primary keys, foreign keys, unique keys and indexes. \\
+\texttt{alter\_001\_constraints.sql} & Adds the checks on a positive bill and payment amount and on a deadline that is not earlier than the bill date. \\
+\texttt{insert\_001\_seed.sql} & Inserts one admin, one student, a few bills, the assignments and a few instalments. \\
+\end{longtable}
+
+Listing~\ref{lst:assignments} shows the assignment table.
+
+\begin{lstlisting}[style=neutral,language=SQL,caption={Definition of the \texttt{bill\_assignments} table.},label={lst:assignments},basicstyle=\ttfamily\footnotesize]
+CREATE TABLE IF NOT EXISTS bill_assignments (
+    assignment_id   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    student_id      BIGINT UNSIGNED NOT NULL,
+    bill_id         BIGINT UNSIGNED NOT NULL,
+    assigned_at     TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (assignment_id),
+    UNIQUE KEY uq_bill_assignments (student_id, bill_id),
+    CONSTRAINT fk_bill_assignments_student
+        FOREIGN KEY (student_id) REFERENCES students (student_id),
+    CONSTRAINT fk_bill_assignments_bill
+        FOREIGN KEY (bill_id) REFERENCES bills (bill_id)
+) ENGINE = InnoDB;
+\end{lstlisting}
+
+\subsection{Screenshots}
+Figure~\ref{fig:screens} shows the portal in use.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../docs/screenshots/01-login.png}
+    \small (a) Sign-in card.
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../docs/screenshots/02-student-bills.png}
+    \small (b) Due bills and history.
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../docs/screenshots/03-payment-modal.png}
+    \small (c) Instalment confirmed.
+  \end{minipage}
+
+  \vspace{6pt}
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../docs/screenshots/04-admin-users.png}
+    \small (d) Users tab.
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../docs/screenshots/05-admin-bills.png}
+    \small (e) Bills tab with creator.
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../docs/screenshots/07-payment-edit.png}
+    \small (f) Payment correction.
+  \end{minipage}
+  \caption{The portal in use: sign-in, both dashboards, a recorded instalment and an admin correction.}
+  \label{fig:screens}
+\end{figure}
+
+% ---------------------------------------------------------------- 6
+\section{Possible future changes}
+\label{sec:future}
+
+\begin{itemize}[leftmargin=1.2em]
+  \item Receipt by e-mail: after a payment is stored, a mail component could send a PDF receipt with the bill details, the instalment amount and the outstanding amount.
+  \item Payment reminders: a scheduled job could list the bills whose deadline is near and whose outstanding amount is still above zero, and send one reminder to each student.
+  \item Payment audit: an edit or a void could store a row in a \texttt{payment\_audit} table with the old amount, the new date and note, and the editing admin.
+\end{itemize}
 
 \end{document}

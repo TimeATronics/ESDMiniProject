@@ -2,11 +2,7 @@
 
 Academic ERP, use case 6.1 (Student Fee Payment), MT2026012.
 
-## Stack
-
-Spring Boot 3.5, Spring Data JPA, Spring Security, MySQL (MariaDB), React 19 and Vite.
-
-## Setup
+## Run
 
 1. Create the database and run the scripts:
 
@@ -17,20 +13,17 @@ Get-Content docs/database/alter_001_constraints.sql -Raw | mysql -uroot -proot c
 Get-Content docs/database/insert_001_seed.sql -Raw | mysql -uroot -proot cse513b_project
 ```
 
-2. Create a Google OAuth web client, then set the client id on both sides:
-
-- `src/web/.env.local` with `VITE_GOOGLE_CLIENT_ID=...`
-- `GOOGLE_CLIENT_ID` in the shell before starting the backend
-- `ADMIN_EMAIL` in the shell, used once to seed the first admin account
-
-3. Run the backend and the frontend:
+2. Set the Google OAuth client id and the first admin email, then start the backend:
 
 ```powershell
+$env:GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
+$env:ADMIN_EMAIL="your-admin-google-account@gmail.com"
 mvn spring-boot:run
 ```
 
+3. In `src/web`, add `VITE_GOOGLE_CLIENT_ID` with the same client id to `.env.local`, then start the frontend:
+
 ```powershell
-cd src/web
 npm install
 npm run dev
 ```
@@ -38,15 +31,9 @@ npm run dev
 Backend: `http://localhost:8080`
 Frontend: `http://localhost:5173`
 
-For a single-server build, run `npm run build` in `src/web` and open `http://localhost:8080`.
+For a single server, run `npm run build` in `src/web` and open `http://localhost:8080`.
 
 ## Report
-
-- `report/report.pdf` with source in `report/report.tex`
-- `report/database-design.pdf` with source in `report/database-design.tex`
-- diagrams in `docs/uml`, screenshots in `docs/screenshots`
-
-## Report pages
 
 ![Page 1](report/pages/page-01.png)
 ![Page 2](report/pages/page-02.png)
@@ -57,3 +44,4 @@ For a single-server build, run `npm run build` in `src/web` and open `http://loc
 ![Page 7](report/pages/page-07.png)
 ![Page 8](report/pages/page-08.png)
 ![Page 9](report/pages/page-09.png)
+![Page 10](report/pages/page-10.png)
