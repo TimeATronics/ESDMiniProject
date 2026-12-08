@@ -45,3 +45,4 @@ For a single server, run `npm run build` in `src/web` and open `http://localhost
 ![Page 8](report/pages/page-08.png)
 ![Page 9](report/pages/page-09.png)
 ![Page 10](report/pages/page-10.png)
+![Page 11](report/pages/page-11.png)

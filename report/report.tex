@@ -50,6 +50,25 @@ Student Fee Payment (6.1)\\[6pt]
 The complete source code for this project is available at
 \url{https://github.com/TimeATronics/ESDMiniProject}.
 
+% ---------------------------------------------------------------- 0
+\section{Introduction}
+\label{sec:intro}
+
+The Academic ERP is a single system that covers admissions, courses, faculty, accounts, hostel and placement. The full system is far larger than one person can build in a term, so each student takes one slice of it. This project covers use case 6.1, student fee payment.
+\begin{itemize}[leftmargin=1.2em]
+  \item A student needs to know which fees are due, how much has been paid and how much is still owed.
+  \item A fee is often paid in parts, so every instalment has to be recorded against the bill it clears.
+  \item The accounts employee needs to raise bills, apply them to the right students, and correct mistakes in the records.
+  \item The whole portal has to distinguish a student from an admin securely, using Google sign-in.
+\end{itemize}
+
+\subsection{Technologies}
+\begin{itemize}[leftmargin=1.2em]
+  \item Backend: Java 21, Spring Boot 3.5.6, Spring Data JPA with Hibernate 6, Spring Security as an OAuth2 resource server, Maven.
+  \item Database: MySQL (MariaDB).
+  \item Frontend: React 19 with Vite 7, plain CSS.
+  \item Authentication: Google Identity Services for the ID token, and an HS256 JWT issued by the backend.
+\end{itemize}
 % ---------------------------------------------------------------- 1
 \section{Functional design}
 \label{sec:functional}
@@ -214,16 +233,16 @@ Figure~\ref{fig:domain} shows the six classes and one enumeration involved in th
   \item \texttt{StudentPayment} stores the amount, the payment time, an optional note and an \texttt{edited} flag that an admin correction sets.
 \end{itemize}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \begin{minipage}[t]{0.49\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{class-diagram.png}
+    \includegraphics[width=\linewidth,height=0.60\textheight,keepaspectratio]{class-diagram.png}
     \small (a) Conceptual class diagram.
   \end{minipage}\hfill
   \begin{minipage}[t]{0.49\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{er-diagram.png}
+    \includegraphics[width=\linewidth,height=0.60\textheight,keepaspectratio]{er-diagram.png}
     \small (b) Entity relationship diagram.
   \end{minipage}
   \caption{Class diagram and schema for the fee-payment use case.}
@@ -268,12 +287,18 @@ The mapping uses three rules.
   \item Every instalment stores a student and a bill, so the paid amount and the outstanding amount are computed by summing payments and are not stored on the bill.
 \end{itemize}
 
-\subsection{Authentication and access rules}
-Google Identity Services returns a Google ID token to the browser, and the frontend sends it to \texttt{POST /api/auth/google}.
+\subsection{OAuth login flow}
+\label{sec:oauth}
+\begin{enumerate}[leftmargin=1.6em]
+  \item The user presses the Google button on the login page. Google Identity Services opens the account chooser and returns an ID token to the browser.
+  \item The frontend sends that token to \texttt{POST /api/auth/google}, and \texttt{AuthController} hands it to \texttt{AuthService}.
+  \item \texttt{GoogleTokenVerifier} checks the signature against the published Google keys, the issuer, the audience client id and the \texttt{email\_verified} claim. A failed check returns 401.
+  \item \texttt{AuthService} looks the verified email up in the \texttt{users} table. An email with no account returns 403.
+  \item \texttt{JwtService} signs an HS256 application token with the role and, for a student, the student id. The token is valid for 3600 seconds.
+  \item The browser stores the token and sends it as a Bearer header on every later request.
+\end{enumerate}
+Access rules:
 \begin{itemize}[leftmargin=1.2em]
-  \item \texttt{GoogleTokenVerifier} checks the signature against the published Google keys, the issuer, the audience client id and the \texttt{email\_verified} claim.
-  \item \texttt{AuthService} looks up the verified email in the \texttt{users} table.
-  \item For a registered account, \texttt{JwtService} signs an HS256 token with the role and, for a student, the student id. The token is valid for 3600 seconds.
   \item \texttt{SecurityConfig} requires \texttt{ROLE\_ADMIN} for \texttt{/api/admin/**} and \texttt{ROLE\_STUDENT} for \texttt{/api/student/**}.
   \item The payment route also uses \texttt{@PreAuthorize("hasRole('STUDENT')")}.
   \item An admin token has no \texttt{studentId} claim, so a student route rejects it with 403.
@@ -362,6 +387,17 @@ Figure~\ref{fig:admin-flow} shows the three admin actions from the browser to th
 \section{API reference}
 \label{sec:api}
 
+\subsection{API abstraction}
+Every screen talks to the backend through one helper, \texttt{api(path, options)}, in \texttt{src/api.js}.
+\begin{itemize}[leftmargin=1.2em]
+  \item It prefixes the path with \texttt{/api}, so a component names the route and not the host.
+  \item It reads the stored token and adds it as an \texttt{Authorization: Bearer} header.
+  \item It sets the JSON content type when a body is present.
+  \item It parses the response and, on a non-success status, throws an \texttt{Error} carrying the status code and the field messages from the body.
+  \item The dashboards therefore show the server message directly, in a notice or beside the field, without repeating the fetch logic on each screen.
+\end{itemize}
+
+\subsection{API contracts}
 The backend exposes REST endpoints under \texttt{/api}. Every path except the login exchange and the health check requires a Bearer token, and the role in the token decides which endpoints answer. For the paged endpoints, the rows are returned inside a \texttt{content} array with the total count. Table~\ref{tab:api} mentions the endpoints, the request body and the response of each one.
 
 \begin{longtable}{@{}p{0.36\textwidth}p{0.07\textwidth}p{0.17\textwidth}p{0.32\textwidth}@{}}
@@ -395,6 +431,32 @@ Path & Method & Body & Response \\
 \texttt{\allowbreak/api\allowbreak/admin/payments/\allowbreak\{id\}} & PUT & payment date, note & The corrected payment, marked edited. \\
 \texttt{\allowbreak/api\allowbreak/admin/payments/\allowbreak\{id\}} & DELETE & none & Empty body. \\
 \end{longtable}
+
+\subsection{Sample request and response}
+A successful instalment. The request body names the bill, the amount and an optional note, and the response returns the stored payment.
+
+\begin{lstlisting}[style=neutral,caption={Sample request and response for one instalment.},label={lst:api-sample},basicstyle=\ttfamily\footnotesize]
+POST /api/student/payments
+Authorization: Bearer <app token>
+{ "studentBillId": 1, "amount": 20000.00, "description": "First instalment" }
+
+200 OK
+{ "paymentId": 9, "billDescription": "Semester 1 Tuition Fee",
+  "amount": 20000.00, "paymentDate": "2026-12-08T10:04:58",
+  "description": "First instalment" }
+\end{lstlisting}
+
+The same endpoint with an amount above the outstanding balance returns 400 and a readable message, not a 500.
+
+\begin{lstlisting}[style=neutral,caption={Rejected instalment.},label={lst:api-error},basicstyle=\ttfamily\footnotesize]
+POST /api/student/payments
+{ "studentBillId": 1, "amount": 90000.00 }
+
+400 Bad Request
+{ "status": 400, "error": "Bad Request",
+  "message": "Payment cannot exceed the outstanding amount of 55000.00.",
+  "path": "/api/student/payments" }
+\end{lstlisting}
 
 % ---------------------------------------------------------------- 5
 \section{Implementation}
