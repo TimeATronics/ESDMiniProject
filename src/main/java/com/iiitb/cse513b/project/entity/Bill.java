@@ -20,12 +20,12 @@ import jakarta.persistence.Table;
  * are linked through the assignment table.
  */
 @Entity
-@Table(name = "bills")
+@Table(name = "Bills")
 public class Bill {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "bill_id")
+    @Column(name = "id")
     private Long billId;
 
     @Column(name = "description", nullable = false, length = 255)

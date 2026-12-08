@@ -10,15 +10,15 @@ ON DUPLICATE KEY UPDATE
     last_name = VALUES(last_name),
     role = VALUES(role);
 
-INSERT INTO admins (admin_id, employee_code)
+INSERT INTO Employees (admin_id, employee_code)
 VALUES (1, 'ADMIN1')
 ON DUPLICATE KEY UPDATE employee_code = VALUES(employee_code);
 
-INSERT INTO students (student_id, roll_number)
+INSERT INTO Students (student_id, roll_number)
 VALUES (2, 'MT2026013')
 ON DUPLICATE KEY UPDATE roll_number = VALUES(roll_number);
 
-INSERT INTO bills (bill_id, description, amount, bill_date, deadline, created_by)
+INSERT INTO Bills (id, description, amount, bill_date, deadline, created_by)
 VALUES
     (1, 'Semester 1 Tuition Fee', 75000.00, '2026-11-01', '2026-12-15', 1),
     (2, 'Hostel Fee - Term 1', 30000.00, '2026-11-01', '2026-12-15', 1),
@@ -30,13 +30,13 @@ ON DUPLICATE KEY UPDATE
     deadline = VALUES(deadline),
     created_by = VALUES(created_by);
 
-INSERT IGNORE INTO bill_assignments (student_id, bill_id)
+INSERT IGNORE INTO Student_Bills (student_id, bill_id)
 VALUES
     (2, 1),
     (2, 2),
     (2, 3);
 
-INSERT INTO student_payments (payment_id, student_id, bill_id, description, amount, payment_date, edited)
+INSERT INTO Student_Payment (id, student_id, bill_id, description, amount, payment_date, edited)
 VALUES
     (1, 2, 1, 'First instalment', 25000.00, '2026-11-05 10:15:00', FALSE),
     (2, 2, 1, 'Second instalment', 10000.00, '2026-11-12 14:30:00', FALSE),

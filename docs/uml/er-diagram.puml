@@ -4,6 +4,9 @@ title Academic ERP - Use Case 6.1 - Student Fee Payment - Entity relationship di
 
 hide circle
 skinparam linetype ortho
+skinparam wrapWidth 320
+skinparam ArrowColor #333333
+skinparam EntityBorderColor #555555
 
 entity "users" as users {
   * user_id : BIGINT <<PK>>
@@ -15,20 +18,20 @@ entity "users" as users {
   created_at : TIMESTAMP
 }
 
-entity "students" as students {
-  * student_id : BIGINT <<PK, FK>>
+entity "Students" as students {
+  * student_id : BIGINT <<PK,FK>>
   --
   roll_number : VARCHAR(20) <<UQ>>
 }
 
-entity "admins" as admins {
-  * admin_id : BIGINT <<PK, FK>>
+entity "Employees" as admins {
+  * admin_id : BIGINT <<PK,FK>>
   --
   employee_code : VARCHAR(20) <<UQ>>
 }
 
-entity "bills" as bills {
-  * bill_id : BIGINT <<PK>>
+entity "Bills" as bills {
+  * id : BIGINT <<PK>>
   --
   description : VARCHAR(255)
   amount : DECIMAL(12,2)
@@ -38,16 +41,16 @@ entity "bills" as bills {
   created_at : TIMESTAMP
 }
 
-entity "bill_assignments" as assignments {
-  * assignment_id : BIGINT <<PK>>
+entity "Student_Bills" as assignments {
+  * id : BIGINT <<PK>>
   --
   student_id : BIGINT <<FK>>
   bill_id : BIGINT <<FK>>
   assigned_at : TIMESTAMP
 }
 
-entity "student_payments" as payments {
-  * payment_id : BIGINT <<PK>>
+entity "Student_Payment" as payments {
+  * id : BIGINT <<PK>>
   --
   student_id : BIGINT <<FK>>
   bill_id : BIGINT <<FK>>
@@ -57,12 +60,15 @@ entity "student_payments" as payments {
   edited : BOOLEAN
 }
 
-users ||--o| students : "profile"
-users ||--o| admins : "profile"
-admins ||--o{ bills : "raises"
-bills ||--o{ assignments : "applies to"
-students ||--o{ assignments : "receives"
-students ||--o{ payments : "pays"
-bills ||--o{ payments : "settled by"
+' The left end of each line names the key in the parent row,
+' the right end names the foreign key column in the child row.
+
+users "1 (user_id)" ||--o| students : "0..1 (student_id)"
+users "1 (user_id)" ||--o| admins : "0..1 (admin_id)"
+admins "1 (admin_id)" ||--o{ bills : "0..* (created_by)"
+bills "1 (id)" ||--o{ assignments : "0..* (bill_id)"
+students "1 (student_id)" ||--o{ assignments : "0..* (student_id)"
+students "1 (student_id)" ||--o{ payments : "0..* (student_id)"
+bills "1 (id)" ||--o{ payments : "0..* (bill_id)"
 
 @enduml

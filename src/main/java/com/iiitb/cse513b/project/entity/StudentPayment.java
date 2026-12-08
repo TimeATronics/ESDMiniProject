@@ -17,12 +17,12 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "student_payments")
+@Table(name = "Student_Payment")
 public class StudentPayment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "payment_id")
+    @Column(name = "id")
     private Long paymentId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

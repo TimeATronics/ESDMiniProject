@@ -234,10 +234,11 @@ Figure~\ref{fig:domain} shows the six classes and one enumeration involved in th
 Figure~\ref{fig:domain}(b) shows the six tables, and Table~\ref{tab:tables} maps each class to its table.
 \begin{itemize}[leftmargin=1.2em]
   \item In the \texttt{users} table, \texttt{user\_id} is the primary key and \texttt{email} has a unique key.
-  \item The \texttt{students} and \texttt{admins} tables reuse the user id as both the primary key and a foreign key to \texttt{users.user\_id}. The profile row and the login row therefore always store the same value.
-  \item The column \texttt{student\_id} appears in \texttt{bill\_assignments} and \texttt{student\_payments} as a foreign key to \texttt{students}.
-  \item The column \texttt{bill\_id} appears in the same two tables as a foreign key to \texttt{bills}.
-  \item In the \texttt{bills} table, \texttt{created\_by} is a foreign key to \texttt{admins.admin\_id}.
+  \item The \texttt{Students} and \texttt{Employees} tables reuse the user id as both the primary key and a foreign key to \texttt{users.user\_id}. The profile row and the login row therefore always store the same value.
+  \item The column \texttt{student\_id} appears in \texttt{Student\_Bills} and \texttt{Student\_Payment} as a foreign key to \texttt{Students}.
+  \item The column \texttt{bill\_id} appears in the same two tables as a foreign key to \texttt{Bills}. 
+  \item Each link table keeps its own auto-increment \texttt{id} as the primary key, and the two foreign keys sit beside it as separate columns, so \texttt{Student\_Bills(id, student\_id, bill\_id)} and \texttt{Student\_Payment(id, student\_id, bill\_id)} each point at one student and one bill.
+  \item In the \texttt{Bills} table, \texttt{created\_by} is a foreign key to \texttt{Employees.admin\_id}.
 \end{itemize}
 
 \begin{longtable}{@{}p{0.17\textwidth}p{0.19\textwidth}p{0.56\textwidth}@{}}
@@ -253,11 +254,11 @@ Class & Table & Key columns \\
 \bottomrule
 \endfoot
 \texttt{User} & \texttt{users} & Primary key \texttt{user\_id}; unique key \texttt{email}; check on \texttt{role}. \\
-\texttt{Student} & \texttt{students} & Primary key \texttt{student\_id}, also a foreign key to \texttt{users.user\_id}; unique key \texttt{roll\_number}. \\
-\texttt{Admin} & \texttt{admins} & Primary key \texttt{admin\_id}, also a foreign key to \texttt{users.user\_id}; unique key \texttt{employee\_code}. \\
-\texttt{Bill} & \texttt{bills} & Primary key \texttt{bill\_id}; foreign key \texttt{created\_by} to \texttt{admins.admin\_id}; checks on a positive \texttt{amount} and on \texttt{deadline} not earlier than \texttt{bill\_date}. \\
-\texttt{BillAssignment} & \texttt{bill\_assignments} & Primary key \texttt{assignment\_id}; foreign keys \texttt{student\_id} and \texttt{bill\_id}; unique key on the pair. \\
-\texttt{StudentPayment} & \texttt{student\_payments} & Primary key \texttt{payment\_id}; foreign keys \texttt{student\_id} and \texttt{bill\_id}; check on a positive \texttt{amount}. \\
+\texttt{Student} & \texttt{Students} & Primary key \texttt{student\_id}, also a foreign key to \texttt{users.user\_id}; unique key \texttt{roll\_number}. \\
+\texttt{Admin} & \texttt{Employees} & Primary key \texttt{admin\_id}, also a foreign key to \texttt{users.user\_id}; unique key \texttt{employee\_code}. \\
+\texttt{Bill} & \texttt{Bills} & Primary key \texttt{id}; foreign key \texttt{created\_by} to \texttt{Employees.admin\_id}; checks on a positive \texttt{amount} and on \texttt{deadline} not earlier than \texttt{bill\_date}. \\
+\texttt{BillAssignment} & \texttt{Student\_Bills} & Primary key \texttt{id}; foreign keys \texttt{student\_id} and \texttt{bill\_id}; unique key on the pair. \\
+\texttt{StudentPayment} & \texttt{Student\_Payment} & Primary key \texttt{id}; foreign keys \texttt{student\_id} and \texttt{bill\_id}; check on a positive \texttt{amount}. \\
 \end{longtable}
 
 The mapping uses three rules.
@@ -458,7 +459,7 @@ The due list is paged. The page defaults to five bills, and the result keeps the
 
 \subsection{Admin user management}
 \begin{itemize}[leftmargin=1.2em]
-  \item When a user is created, the email is lowercased and checked for a duplicate. The transaction then stores one row in \texttt{users} and one row in \texttt{students} with the roll number or in \texttt{admins} with the staff code, according to the role.
+  \item When a user is created, the email is lowercased and checked for a duplicate. The transaction then stores one row in \texttt{users} and one row in \texttt{Students} with the roll number or in \texttt{Employees} with the staff code, according to the role.
   \item A second check covers the roll number.
   \item The Users tab has a role selector, shows the roll number only for a student, and lists admins and students together.
   \item A changed email is checked against every other account.
@@ -505,7 +506,7 @@ Script & Purpose \\
 
 Listing~\ref{lst:assignments} shows the assignment table.
 
-\begin{lstlisting}[style=neutral,language=SQL,caption={Definition of the \texttt{bill\_assignments} table.},label={lst:assignments},basicstyle=\ttfamily\footnotesize]
+\begin{lstlisting}[style=neutral,language=SQL,caption={Definition of the \texttt{Student\_Bills} table.},label={lst:assignments},basicstyle=\ttfamily\footnotesize]
 CREATE TABLE IF NOT EXISTS bill_assignments (
     assignment_id   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     student_id      BIGINT UNSIGNED NOT NULL,

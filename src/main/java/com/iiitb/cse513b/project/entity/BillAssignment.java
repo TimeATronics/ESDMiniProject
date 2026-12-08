@@ -18,14 +18,14 @@ import jakarta.persistence.UniqueConstraint;
  */
 @Entity
 @Table(
-    name = "bill_assignments",
+    name = "Student_Bills",
     uniqueConstraints = @UniqueConstraint(name = "uq_bill_assignments", columnNames = {"student_id", "bill_id"})
 )
 public class BillAssignment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "assignment_id")
+    @Column(name = "id")
     private Long assignmentId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
